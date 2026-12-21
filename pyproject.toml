@@ -5,14 +5,15 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gina-nrt-fetch"
 version = "0.1.0"
-description = "Fetch GINA nrt products"
+description = "Fetch GINA NRT products"
 requires-python = ">=3.9"
 dependencies = [
-    "requests"
+    "requests",
 ]
 
-[tool.setuptools]
-packages = ["gina_nrt_fetch"]
+[project.scripts]
+gina-nrt-fetch = "gina_nrt_fetch:main"
 
-[tool.setuptools.package-dir]
-"gina_nrt_fetch" = "fetching"
+[tool.setuptools]
+package-dir = {"" = "fetching"}
+py-modules = ["gina_nrt_fetch"]
