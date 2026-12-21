@@ -17,6 +17,7 @@ import re
 from urllib.parse import urlsplit
 
 NRT_SITE = "http://nrt-status.gina.alaska.edu/products.txt?"
+NRT_TEST_SITE = "http://nrt-test.gina.alaska.edu/products.txt?"
 LOG_FILE = os.getenv("GINA_FETCH_LOG_FILE", "")
 
 
@@ -57,7 +58,7 @@ def raise_for_status(response):
     response.raise_for_status()  # handles other 4xx/5xx errors
 
 
-def retrieve_product_list(params: dict) -> list:
+def retrieve_product_list(params: dict, url: str = NRT_SITE) -> list:
     """
     Retrieve a list of product URLs from GINA NRT server based on query parameters.
 
@@ -71,10 +72,10 @@ def retrieve_product_list(params: dict) -> list:
         requests.RequestException: If the HTTP request fails
     """
 
-    full_url = requests.Request("GET", NRT_SITE, params=params).prepare().url
+    full_url = requests.Request("GET", url, params=params).prepare().url
     logging.debug(f"Retrieving products from URL: {full_url}")
     try:
-        response = requests.get(NRT_SITE, params=params, timeout=30)
+        response = requests.get(url, params=params, timeout=30)
         raise_for_status(response)
     except UnauthorizedError as e:
         logging.error(e)
@@ -264,6 +265,9 @@ def main():
         action="store_true",
         help="Overwrite existing files (default: skip if file exists)",
     )
+    parser.add_argument(
+        "--test-stack", action="store_true", help="Use the GINA test stack url"
+    )
 
     args = parser.parse_args()
 
@@ -287,7 +291,9 @@ def main():
         end_date=args.end_date,
     ).to_query_params()
 
-    products = retrieve_product_list(params)
+    url = NRT_TEST_SITE if args.test_stack else NRT_SITE
+
+    products = retrieve_product_list(params, url)
 
     if products:
         filtered_products = filter_by_wildcard(products, args.wildcard)
