@@ -7,6 +7,13 @@ This directory includes sample scripts for fetching data from GINA's NRT system.
 # Note:  GINA's NRT system has some access controls in place. 
 Users of GINA's NRT data have two options: 
 * Provide GINA their network addresses to have them whitelisted
+  * Please verify the address, the easest way to do this is using [The AWS IP Servce](https://checkip.amazonaws.com/) using curl from the server that will be pulling data.
+    * From the server, run this command to get the public ip:
+    ```
+    user@example$ curl checkip.amazonaws.com
+    123.66.66.13
+    ```
+    In this case, the public IP would be *123.66.66.13*
 * Contact GINA to obtain credentials for GINA's NRT system
 
 ## If credentials are used, we suggest using a [netrc file](https://everything.curl.dev/usingcurl/netrc.html)
@@ -16,6 +23,8 @@ machine nrt-status.gina.alaska.edu
 login XXXX
 password XXXX
 ```
+
+# Scripts
 
 See sections below for further details on these two scripts. These scripts should be considered templates and are not intended to have fully developed error handling.
 
