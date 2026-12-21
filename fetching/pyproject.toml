@@ -15,5 +15,4 @@ dependencies = [
 gina-nrt-fetch = "gina_nrt_fetch:main"
 
 [tool.setuptools]
-package-dir = {"" = "fetching"}
 py-modules = ["gina_nrt_fetch"]
