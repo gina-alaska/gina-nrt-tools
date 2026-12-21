@@ -4,6 +4,30 @@ This directory includes sample scripts for fetching data from GINA's NRT system.
  - [mirror_products_test.sh](./mirror_products_test.sh) provides a template for retrieving data from the GINA test stack.
  - [fetch_products.py](./fetch_products.py) provides similar functionality to mirror_products in python, with additional filtering options.
 
+# Note:  GINA's NRT system has some access controls in place. 
+Users of GINA's NRT data have two options: 
+* Provide GINA your network addresses to have them whitelisted
+  * Please verify the address; the easiest way to do this is using [The AWS IP Servce](https://checkip.amazonaws.com/) using curl from the server that will be pulling data.
+    * From the server, run this command to get the public ip:
+    ```
+    user@example$ curl checkip.amazonaws.com
+    123.66.66.13
+    ```
+    In this case, the public IP would be *123.66.66.13*
+* Contact GINA to obtain credentials for GINA's NRT system
+   * The credentials can be used from any network address, and are a great solution if the address changes or is hard to obtain. 
+
+## If credentials are used, we suggest using a [netrc file](https://everything.curl.dev/usingcurl/netrc.html)
+Here is a basic template Netrc file, place it in "~/.netrc"
+```
+machine nrt-status.gina.alaska.edu
+login XXXX
+password XXXX
+```
+The example scripts provided here will use a netrc file if one exists to access GINA's NRT system.  
+
+# Scripts
+
 See sections below for further details on these two scripts. These scripts should be considered templates and are not intended to have fully developed error handling.
 
 Dropdown options can be viewed at http://nrt-status.gina.alaska.edu/products to determine available parameters. Parameters may change over time with updates, such as the addition of new satellite retrievals.
@@ -86,34 +110,69 @@ test
     └── metop-c.20260609.2145_5.tif
 (snip..)
 ```
-* To fetch all the recient L1 VIIRS data from SNPP:
+* To fetch all the recient L1 VIIRS data from NOAA-21:
 ```
-./mirror_products.sh -p level1 -i viirs -s snpp -n -o ./test/
-$ tree test
-test
-├── npp.17240.0952
-│   ├── GDNBO_npp_d20170828_t0957524_e0959168_b30234_c20170828100334127887_cspp_dev.h5
-│   ├── SVDNB_npp_d20170828_t0957524_e0959168_b30234_c20170828100333861647_cspp_dev.h5
-│   ├── SVI02_npp_d20170828_t0955016_e0956257_b30234_c20170828100352756666_cspp_dev.h5
-│   ├── SVI02_npp_d20170828_t0956270_e0957511_b30234_c20170828100352763224_cspp_dev.h5
-│   ├── SVI03_npp_d20170828_t0953361_e0955003_b30234_c20170828100335872111_cspp_dev.h5
-│   ├── SVI04_npp_d20170828_t0953361_e0955003_b30234_c20170828100335879192_cspp_dev.h5
-│   ├── SVI04_npp_d20170828_t0956270_e0957511_b30234_c20170828100352774310_cspp_dev.h5
-│   ├── SVI05_npp_d20170828_t0953361_e0955003_b30234_c20170828100335963344_cspp_dev.h5
-│   ├── SVM01_npp_d20170828_t0956270_e0957511_b30234_c20170828100352944247_cspp_dev.h5
-│   ├── SVM03_npp_d20170828_t0955016_e0956257_b30234_c20170828100352968960_cspp_dev.h5
-│   ├── SVM05_npp_d20170828_t0957524_e0959168_b30234_c20170828100336249111_cspp_dev.h5
-│   ├── SVM08_npp_d20170828_t0955016_e0956257_b30234_c20170828100353024447_cspp_dev.h5
-│   ├── SVM11_npp_d20170828_t0955016_e0956257_b30234_c20170828100353109945_cspp_dev.h5
-│   ├── SVM12_npp_d20170828_t0956270_e0957511_b30234_c20170828100353064030_cspp_dev.h5
-│   ├── SVM14_npp_d20170828_t0953361_e0955003_b30234_c20170828100336251733_cspp_dev.h5
-│   ├── SVM14_npp_d20170828_t0956270_e0957511_b30234_c20170828100353193632_cspp_dev.h5
-│   ├── SVM14_npp_d20170828_t0957524_e0959168_b30234_c20170828100336426450_cspp_dev.h5
-│   └── SVM16_npp_d20170828_t0957524_e0959168_b30234_c20170828100336482948_cspp_dev.h5
-└── NPP.20170828.095006.dat.gz
-    ├── SVDNB_npp_d20170828_t0953362_e0955003_b30234_c20170828100709175074_cspp_dev.h5
-    ├── SVI04_npp_d20170828_t0952108_e0953349_b30234_c20170828100728179485_cspp_dev.h5
-    └── SVM14_npp_d20170828_t0952108_e0953349_b30234_c20170828100730671028_cspp_dev.h5
+./mirror_products.sh -p level1 -i viirs -s noaa21 -n -o ./test/
+tree ./test/
+
+./test/
+├── JPSS2.20261103.175707
+│   ├── GIMGO_j02_d20261103_t1756023_e1757252_b20635_c20261103181011084371_cspp_dev.h5
+│   ├── GMODO_j02_d20261103_t1800183_e1801411_b20635_c20261103181015287210_cspp_dev.h5
+│   ├── SVDNB_j02_d20261103_t1756023_e1757252_b20635_c20261103181035321326_cspp_dev.h5
+│   ├── SVDNB_j02_d20261103_t1757264_e1758511_b20635_c20261103181044307596_cspp_dev.h5
+│   ├── SVDNB_j02_d20261103_t1803083_e1804330_b20635_c20261103181036599669_cspp_dev.h5
+│   ├── SVDNB_j02_d20261103_t1805583_e1807230_b20635_c20261103181033783898_cspp_dev.h5
+│   ├── SVI01_j02_d20261103_t1758524_e1800170_b20635_c20261103181050638284_cspp_dev.h5
+│   ├── SVI01_j02_d20261103_t1804342_e1805571_b20635_c20261103181033966531_cspp_dev.h5
+│   ├── SVI01_j02_d20261103_t1805583_e1807230_b20635_c20261103181034002328_cspp_dev.h5
+│   ├── SVI02_j02_d20261103_t1756023_e1757252_b20635_c20261103181035991642_cspp_dev.h5
+│   ├── SVI02_j02_d20261103_t1805583_e1807230_b20635_c20261103181034035968_cspp_dev.h5
+│   ├── SVI03_j02_d20261103_t1756023_e1757252_b20635_c20261103181036214451_cspp_dev.h5
+│   ├── SVI03_j02_d20261103_t1803083_e1804330_b20635_c20261103181036866678_cspp_dev.h5
+│   ├── SVI04_j02_d20261103_t1757264_e1758511_b20635_c20261103181049288465_cspp_dev.h5
+│   ├── SVI04_j02_d20261103_t1803083_e1804330_b20635_c20261103181037083070_cspp_dev.h5
+│   ├── SVI05_j02_d20261103_t1756023_e1757252_b20635_c20261103181036682407_cspp_dev.h5
+│   ├── SVI05_j02_d20261103_t1757264_e1758511_b20635_c20261103181049515243_cspp_dev.h5
+│   ├── SVI05_j02_d20261103_t1800183_e1801411_b20635_c20261103181049938347_cspp_dev.h5
+│   ├── SVI05_j02_d20261103_t1801424_e1803070_b20635_c20261103181039057599_cspp_dev.h5
+│   ├── SVM01_j02_d20261103_t1756023_e1757252_b20635_c20261103181036752606_cspp_dev.h5
+│   ├── SVM01_j02_d20261103_t1800183_e1801411_b20635_c20261103181050013890_cspp_dev.h5
+│   ├── SVM01_j02_d20261103_t1803083_e1804330_b20635_c20261103181037326989_cspp_dev.h5
+│   ├── SVM01_j02_d20261103_t1805583_e1807230_b20635_c20261103181034609253_cspp_dev.h5
+│   ├── SVM02_j02_d20261103_t1800183_e1801411_b20635_c20261103181050085377_cspp_dev.h5
+│   ├── SVM02_j02_d20261103_t1801424_e1803070_b20635_c20261103181039201540_cspp_dev.h5
+│   ├── SVM02_j02_d20261103_t1803083_e1804330_b20635_c20261103181037345033_cspp_dev.h5
+│   ├── SVM03_j02_d20261103_t1757264_e1758511_b20635_c20261103181049749361_cspp_dev.h5
+│   ├── SVM04_j02_d20261103_t1757264_e1758511_b20635_c20261103181049830841_cspp_dev.h5
+│   ├── SVM04_j02_d20261103_t1758524_e1800170_b20635_c20261103181051873728_cspp_dev.h5
+│   ├── SVM04_j02_d20261103_t1800183_e1801411_b20635_c20261103181050248628_cspp_dev.h5
+│   ├── SVM05_j02_d20261103_t1801424_e1803070_b20635_c20261103181039431721_cspp_dev.h5
+│   ├── SVM05_j02_d20261103_t1804342_e1805571_b20635_c20261103181034551883_cspp_dev.h5
+│   ├── SVM05_j02_d20261103_t1805583_e1807230_b20635_c20261103181034692575_cspp_dev.h5
+│   ├── SVM08_j02_d20261103_t1801424_e1803070_b20635_c20261103181039646662_cspp_dev.h5
+│   ├── SVM09_j02_d20261103_t1804342_e1805571_b20635_c20261103181034742376_cspp_dev.h5
+│   ├── SVM10_j02_d20261103_t1800183_e1801411_b20635_c20261103181050732622_cspp_dev.h5
+│   ├── SVM10_j02_d20261103_t1803083_e1804330_b20635_c20261103181037649471_cspp_dev.h5
+│   ├── SVM11_j02_d20261103_t1756023_e1757252_b20635_c20261103181037584482_cspp_dev.h5
+│   ├── SVM11_j02_d20261103_t1757264_e1758511_b20635_c20261103181050378739_cspp_dev.h5
+│   ├── SVM11_j02_d20261103_t1758524_e1800170_b20635_c20261103181052405033_cspp_dev.h5
+│   ├── SVM11_j02_d20261103_t1800183_e1801411_b20635_c20261103181050805969_cspp_dev.h5
+│   ├── SVM11_j02_d20261103_t1801424_e1803070_b20635_c20261103181040044545_cspp_dev.h5
+│   ├── SVM11_j02_d20261103_t1803083_e1804330_b20635_c20261103181037721057_cspp_dev.h5
+│   ├── SVM12_j02_d20261103_t1758524_e1800170_b20635_c20261103181052477649_cspp_dev.h5
+│   ├── SVM14_j02_d20261103_t1757264_e1758511_b20635_c20261103181050592806_cspp_dev.h5
+│   ├── SVM14_j02_d20261103_t1758524_e1800170_b20635_c20261103181052588986_cspp_dev.h5
+│   ├── SVM15_j02_d20261103_t1758524_e1800170_b20635_c20261103181052658103_cspp_dev.h5
+│   ├── SVM15_j02_d20261103_t1803083_e1804330_b20635_c20261103181037987621_cspp_dev.h5
+│   ├── SVM16_j02_d20261103_t1757264_e1758511_b20635_c20261103181050752024_cspp_dev.h5
+│   ├── SVM16_j02_d20261103_t1800183_e1801411_b20635_c20261103181051154867_cspp_dev.h5
+│   └── SVM16_j02_d20261103_t1805583_e1807230_b20635_c20261103181035341994_cspp_dev.h5
+└── JPSS2.20261103.193459
+    ├── GDNBO_j02_d20261103_t1939524_e1941153_b20636_c20261103195028919815_cspp_dev.h5
+    ├── GIMGO_j02_d20261103_t1934106_e1935352_b20636_c20261103195032502721_cspp_dev.h5
+    ├── GITCO_j02_d20261103_t1939524_e1941153_b20636_c20261103195029482459_cspp_dev.h5
+    ├── GITCO_j02_d20261103_t1942424_e1944071_b20636_c20261103195020968301_cspp_dev.h5
 (snip)
 ```
 

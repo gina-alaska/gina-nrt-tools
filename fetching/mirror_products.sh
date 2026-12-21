@@ -1,6 +1,6 @@
 #!/bin/bash
 
-NRT_SITE="http://nrt-status.gina.alaska.edu/products.txt?"
+NRT_SITE="https://nrt-status.gina.alaska.edu/products.txt?"
 QUERY=""
 
 usage() {
@@ -85,7 +85,7 @@ esac
 TMPFILE="/tmp/nrt-mirror-$(whoami)-$(date +%Y%m%d%H%M%S%N)-$RANDOM"
 
 #Get the products list
-curl -s "${NRT_SITE}start_date=${START_DATE}&end_date=${END_DATE}&${QUERY}" -o "$TMPFILE"
+curl --netrc-optional -s "${NRT_SITE}start_date=${START_DATE}&end_date=${END_DATE}&${QUERY}" -o "$TMPFILE"
 
 for file in $(cat "$TMPFILE"); do
   filename=$(basename "$file")
