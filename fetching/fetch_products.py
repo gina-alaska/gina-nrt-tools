@@ -8,11 +8,13 @@ Allows searching, filtering, and downloading of GINA NRT data. See dropdown menu
 import argparse
 import logging
 import os
+import sys
 from pathlib import Path
 import requests
 from dataclasses import dataclass
 from typing import Optional
 import re
+from urllib.parse import urlsplit
 
 NRT_SITE = "http://nrt-status.gina.alaska.edu/products.txt?"
 LOG_FILE = os.getenv("GINA_FETCH_LOG_FILE", "")
@@ -40,6 +42,21 @@ class SearchParams:
         return {mapping[k]: v for k, v in vars(self).items() if v is not None}
 
 
+class UnauthorizedError(requests.HTTPError):
+    """Raised when the server returns 401 Unauthorized."""
+
+
+def raise_for_status(response):
+    if response.status_code == 401:
+        parts = urlsplit(response.url)
+        base_url = f"{parts.scheme}://{parts.netloc}"
+        raise UnauthorizedError(
+            f"Access to {base_url} now requires a username and password. Contact GINA Support to request access.",
+            response=response,
+        )
+    response.raise_for_status()  # handles other 4xx/5xx errors
+
+
 def retrieve_product_list(params: dict) -> list:
     """
     Retrieve a list of product URLs from GINA NRT server based on query parameters.
@@ -53,12 +70,18 @@ def retrieve_product_list(params: dict) -> list:
     Raises:
         requests.RequestException: If the HTTP request fails
     """
-    response = requests.get(NRT_SITE, params=params, timeout=30)
-    logging.debug(f"Retrieving products from URL: {response.url}")
-    response.raise_for_status()
 
+    full_url = requests.Request("GET", NRT_SITE, params=params).prepare().url
+    logging.debug(f"Retrieving products from URL: {full_url}")
+    try:
+        response = requests.get(NRT_SITE, params=params, timeout=30)
+        raise_for_status(response)
+    except UnauthorizedError as e:
+        logging.error(e)
+        sys.exit(1)
     product_urls = response.text.strip().splitlines()
     return product_urls
+
 
 def filter_by_wildcard(urls: list, wildcard: str) -> list:
     """
@@ -74,6 +97,7 @@ def filter_by_wildcard(urls: list, wildcard: str) -> list:
     if not wildcard:
         return urls
     return [url for url in urls if wildcard in url]
+
 
 def filter_by_regex_wildcard(urls: list, wildcard: str) -> list:
     """
@@ -93,8 +117,9 @@ def filter_by_regex_wildcard(urls: list, wildcard: str) -> list:
     except re.error as e:
         logging.error(f"Bad regex pattern '{wildcard}': {e}")
         return []
-        
+
     return [url for url in urls if pattern.search(url)]
+
 
 def filter_by_suffix(urls: list, suffix: str) -> list:
     """
@@ -224,7 +249,7 @@ def main():
         help="Wildcard filter for filenames (only download files containing this string)",
     )
     parser.add_argument(
-        "-r", 
+        "-r",
         "--regex",
         default="",
         help="Wildcard filter in valid regex format for filenames (only download files matching this regex pattern)",
