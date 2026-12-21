@@ -10,11 +10,12 @@ import logging
 import os
 import sys
 from pathlib import Path
-import requests
 from dataclasses import dataclass
-from typing import Optional
+from typing import Union, Optional
 import re
 from urllib.parse import urlsplit
+
+import requests
 
 NRT_SITE = "http://nrt-status.gina.alaska.edu/products.txt?"
 NRT_TEST_SITE = "http://nrt-test.gina.alaska.edu/products.txt?"
@@ -58,7 +59,9 @@ def raise_for_status(response):
     response.raise_for_status()  # handles other 4xx/5xx errors
 
 
-def retrieve_product_list(params: dict, url: str = NRT_SITE) -> list:
+def retrieve_product_list(
+    params: Union[SearchParams, dict], url: str = NRT_SITE
+) -> list:
     """
     Retrieve a list of product URLs from GINA NRT server based on query parameters.
 
@@ -71,6 +74,11 @@ def retrieve_product_list(params: dict, url: str = NRT_SITE) -> list:
     Raises:
         requests.RequestException: If the HTTP request fails
     """
+
+    if isinstance(params, SearchParams):
+        params = params.to_query_params()
+    if not params:
+        raise ValueError("At least one search parameter is required")
 
     full_url = requests.Request("GET", url, params=params).prepare().url
     logging.debug(f"Retrieving products from URL: {full_url}")
@@ -266,9 +274,11 @@ def main():
         help="Overwrite existing files (default: skip if file exists)",
     )
     parser.add_argument(
-        "--test-stack", action="store_true", help="Use the GINA test stack url"
+        "--test-stack",
+        action="store_true",
+        help="Search and pull data from the GINA test stack.",
     )
-    parser.add_argument("--verbose", action="store_true", help="verbose logging")
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose logging")
 
     args = parser.parse_args()
 

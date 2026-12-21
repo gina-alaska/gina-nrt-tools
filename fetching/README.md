@@ -2,7 +2,7 @@
 This directory includes sample scripts for fetching data from GINA's NRT system. 
  - [mirror_products.sh](./mirror_products.sh) provides a template for retrieving data from a unix command line.
  - [mirror_products_test.sh](./mirror_products_test.sh) provides a template for retrieving data from the GINA test stack.
- - [fetch_products.py](./fetch_products.py) provides similar functionality to mirror_products in python, with additional filtering options.
+ - [gina_nrt_fetch.py](./gina_nrt_fetch.py) provides similar functionality to mirror_products in python, with additional filtering options. Optionally accesses test stack with the --test-stack flag.
 
 # Note:  GINA's NRT system has some access controls in place. 
 Users of GINA's NRT data have two options: 
@@ -177,19 +177,18 @@ tree ./test/
 ```
 
 
-## fetch_products.py
+## gina_nrt_fetch.py
 
-- This script provides the same data access as mirror_products.sh with similar parameters.
-
-- Additional options exist for filtering by a wildcard and suffix
+This script provides the same data access as mirror_products.sh with similar parameters. Additional options exist for filtering by a wildcard or suffix, or pulling from GINA's test stack.
 
 ### Usage
 
-```bash
-$ python fetch_products.py  -h
-usage: fetch_products.py [-h] [-s SATELLITE [SATELLITE ...]] [-i SENSOR [SENSOR ...]] [-f FACILITY [FACILITY ...]]
+```
+$ python gina_nrt_fetch.py --help
+usage: gina_nrt_fetch.py [-h] [-s SATELLITE [SATELLITE ...]] [-i SENSOR [SENSOR ...]] [-f FACILITY [FACILITY ...]]
                          [-p PROCESSING_LEVEL [PROCESSING_LEVEL ...]] [-n] [-o OUTPUT] [--start-date START_DATE]
-                         [--end-date END_DATE] [-w WILDCARD] [--suffix SUFFIX] [--overwrite]
+                         [--end-date END_DATE] [-w WILDCARD] [-r REGEX] [--suffix SUFFIX] [--overwrite]
+                         [--test-stack] [--verbose]
 
 Fetch and download files from gina processing stack
 
@@ -211,7 +210,24 @@ options:
   --end-date END_DATE   End date for filtering products (YYYY-MM-DD format)
   -w WILDCARD, --wildcard WILDCARD
                         Wildcard filter for filenames (only download files containing this string)
+  -r REGEX, --regex REGEX
+                        Wildcard filter in valid regex format for filenames (only download files matching this
+                        regex pattern)
   --suffix SUFFIX       Filter by file suffix (e.g., '.png' or 'small.png')
   --overwrite           Overwrite existing files (default: skip if file exists)
+  --test-stack          Search and pull data from the GINA test stack.
+  --verbose             Enable verbose logging
 ```
 
+Python users can `pip install` from the repository root to import functions into other scripts. For example, to create a list of available VIIRS Active Fire text files:
+
+```
+from gina_nrt_fetch.fetch_products import (
+    SearchParams,
+    filter_by_wildcard,
+    retrieve_product_list,
+)
+search_params = SearchParams(sensor='viirs', processing_level='fire')
+products = retrieve_product_list(search_params.to_query_params())
+txt_products = filter_by_wildcard(products, '.txt')
+```
