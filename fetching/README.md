@@ -23,6 +23,7 @@ machine nrt-status.gina.alaska.edu
 login XXXX
 password XXXX
 ```
+The example scripts provided here will use a netrc file if one exists to access GINA's NRT system.  
 
 # Scripts
 
