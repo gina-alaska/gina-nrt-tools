@@ -268,6 +268,7 @@ def main():
     parser.add_argument(
         "--test-stack", action="store_true", help="Use the GINA test stack url"
     )
+    parser.add_argument("--verbose", action="store_true", help="verbose logging")
 
     args = parser.parse_args()
 
@@ -277,7 +278,7 @@ def main():
         return
 
     logging.basicConfig(
-        level=logging.INFO,
+        level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s - %(levelname)s - %(message)s",
         filename=LOG_FILE if LOG_FILE else None,
     )
