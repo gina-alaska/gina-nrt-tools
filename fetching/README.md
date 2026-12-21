@@ -219,7 +219,7 @@ options:
   --verbose             Enable verbose logging
 ```
 
-Python users can `pip install` from the repository root to import functions into other scripts. For example, to create a list of available VIIRS Active Fire text file URLs without downloading:
+Python users can `pip install ./fetching` from the repository root to import functions into other scripts. For example, to create a list of available VIIRS Active Fire text file URLs without downloading:
 
 ```
 from gina_nrt_fetch import (
