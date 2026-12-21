@@ -8,12 +8,17 @@ Allows searching, filtering, and downloading of GINA NRT data. See dropdown menu
 import argparse
 import logging
 import os
+import sys
 from pathlib import Path
-import requests
 from dataclasses import dataclass
-from typing import Optional
+from typing import Union, Optional
+import re
+from urllib.parse import urlsplit
+
+import requests
 
 NRT_SITE = "http://nrt-status.gina.alaska.edu/products.txt?"
+NRT_TEST_SITE = "http://nrt-test.gina.alaska.edu/products.txt?"
 LOG_FILE = os.getenv("GINA_FETCH_LOG_FILE", "")
 
 
@@ -39,7 +44,24 @@ class SearchParams:
         return {mapping[k]: v for k, v in vars(self).items() if v is not None}
 
 
-def retrieve_product_list(params: dict) -> list:
+class UnauthorizedError(requests.HTTPError):
+    """Raised when the server returns 401 Unauthorized."""
+
+
+def raise_for_status(response):
+    if response.status_code == 401:
+        parts = urlsplit(response.url)
+        base_url = f"{parts.scheme}://{parts.netloc}"
+        raise UnauthorizedError(
+            f"Access to {base_url} now requires a username and password. Contact GINA Support to request access.",
+            response=response,
+        )
+    response.raise_for_status()  # handles other 4xx/5xx errors
+
+
+def retrieve_product_list(
+    params: Union[SearchParams, dict], url: str = NRT_SITE
+) -> list:
     """
     Retrieve a list of product URLs from GINA NRT server based on query parameters.
 
@@ -52,10 +74,20 @@ def retrieve_product_list(params: dict) -> list:
     Raises:
         requests.RequestException: If the HTTP request fails
     """
-    response = requests.get(NRT_SITE, params=params, timeout=30)
-    logging.info(f"Retrieving products from URL: {response.url}")
-    response.raise_for_status()
 
+    if isinstance(params, SearchParams):
+        params = params.to_query_params()
+    if not params:
+        raise ValueError("At least one search parameter is required")
+
+    full_url = requests.Request("GET", url, params=params).prepare().url
+    logging.debug(f"Retrieving products from URL: {full_url}")
+    try:
+        response = requests.get(url, params=params, timeout=30)
+        raise_for_status(response)
+    except UnauthorizedError as e:
+        logging.error(e)
+        sys.exit(1)
     product_urls = response.text.strip().splitlines()
     return product_urls
 
@@ -74,6 +106,28 @@ def filter_by_wildcard(urls: list, wildcard: str) -> list:
     if not wildcard:
         return urls
     return [url for url in urls if wildcard in url]
+
+
+def filter_by_regex_wildcard(urls: list, wildcard: str) -> list:
+    """
+    Filter URLS by checking if they match a regex.
+
+    Args:
+        urls: List of URLs to filter
+        wildcard: A valid regex pattern to match URLs. If empty, returns all URLs.
+    Returns:
+        List of URLs matching wildcard regex
+    """
+    if not wildcard:
+        return urls
+
+    try:
+        pattern = re.compile(wildcard)
+    except re.error as e:
+        logging.error(f"Bad regex pattern '{wildcard}': {e}")
+        return []
+
+    return [url for url in urls if pattern.search(url)]
 
 
 def filter_by_suffix(urls: list, suffix: str) -> list:
@@ -124,6 +178,7 @@ def download_files(
             download_file(url, output_path, overwrite=overwrite)
         except DownloadError as e:
             logging.warning(e)
+    logging.info(f"Downloaded {len(urls)} files to {output_dir}")
 
 
 class DownloadError(Exception):
@@ -144,7 +199,7 @@ def download_file(url: str, output_path: Path, overwrite: bool = False) -> Path:
     """
     # Check if file already exists
     if output_path.exists() and not overwrite:
-        logging.info(f"Skipped (file exists): {output_path}")
+        logging.debug(f"Skipped (file exists): {output_path}")
         return output_path
 
     try:
@@ -156,7 +211,7 @@ def download_file(url: str, output_path: Path, overwrite: bool = False) -> Path:
         with open(output_path, "wb") as f:
             for chunk in response.iter_content(chunk_size=8192):
                 f.write(chunk)
-        logging.info(f"Downloaded: {output_path} from {url}")
+        logging.debug(f"Downloaded: {output_path} from {url}")
         return output_path
     except requests.RequestException as e:
         raise DownloadError(f"Error downloading {url}: {e}") from e
@@ -203,6 +258,12 @@ def main():
         help="Wildcard filter for filenames (only download files containing this string)",
     )
     parser.add_argument(
+        "-r",
+        "--regex",
+        default="",
+        help="Wildcard filter in valid regex format for filenames (only download files matching this regex pattern)",
+    )
+    parser.add_argument(
         "--suffix",
         default="",
         help="Filter by file suffix (e.g., '.png' or 'small.png')",
@@ -212,6 +273,12 @@ def main():
         action="store_true",
         help="Overwrite existing files (default: skip if file exists)",
     )
+    parser.add_argument(
+        "--test-stack",
+        action="store_true",
+        help="Search and pull data from the GINA test stack.",
+    )
+    parser.add_argument("--verbose", action="store_true", help="Enable verbose logging")
 
     args = parser.parse_args()
 
@@ -221,7 +288,7 @@ def main():
         return
 
     logging.basicConfig(
-        level=logging.INFO,
+        level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s - %(levelname)s - %(message)s",
         filename=LOG_FILE if LOG_FILE else None,
     )
@@ -235,10 +302,13 @@ def main():
         end_date=args.end_date,
     ).to_query_params()
 
-    products = retrieve_product_list(params)
+    url = NRT_TEST_SITE if args.test_stack else NRT_SITE
+
+    products = retrieve_product_list(params, url)
 
     if products:
         filtered_products = filter_by_wildcard(products, args.wildcard)
+        filtered_products = filter_by_regex_wildcard(products, args.regex)
         filtered_products = filter_by_suffix(filtered_products, args.suffix)
 
         logging.info(f"Found {len(filtered_products)} product(s) matching filters")
