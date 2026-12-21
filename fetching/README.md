@@ -228,6 +228,6 @@ from gina_nrt_fetch.fetch_products import (
     retrieve_product_list,
 )
 search_params = SearchParams(sensor='viirs', processing_level='fire')
-products = retrieve_product_list(search_params.to_query_params())
+products = retrieve_product_list(search_params)
 txt_products = filter_by_wildcard(products, '.txt')
 ```
