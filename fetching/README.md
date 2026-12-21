@@ -4,6 +4,30 @@ This directory includes sample scripts for fetching data from GINA's NRT system.
  - [mirror_products_test.sh](./mirror_products_test.sh) provides a template for retrieving data from the GINA test stack.
  - [fetch_products.py](./fetch_products.py) provides similar functionality to mirror_products in python, with additional filtering options.
 
+# Note:  GINA's NRT system has some access controls in place. 
+Users of GINA's NRT data have two options: 
+* Provide GINA your network addresses to have them whitelisted
+  * Please verify the address; the easiest way to do this is using [The AWS IP Servce](https://checkip.amazonaws.com/) using curl from the server that will be pulling data.
+    * From the server, run this command to get the public ip:
+    ```
+    user@example$ curl checkip.amazonaws.com
+    123.66.66.13
+    ```
+    In this case, the public IP would be *123.66.66.13*
+* Contact GINA to obtain credentials for GINA's NRT system
+   * The credentials can be used from any network address, and are a great solution if the address changes or is hard to obtain. 
+
+## If credentials are used, we suggest using a [netrc file](https://everything.curl.dev/usingcurl/netrc.html)
+Here is a basic template Netrc file, place it in "~/.netrc"
+```
+machine nrt-status.gina.alaska.edu
+login XXXX
+password XXXX
+```
+The example scripts provided here will use a netrc file if one exists to access GINA's NRT system.  
+
+# Scripts
+
 See sections below for further details on these two scripts. These scripts should be considered templates and are not intended to have fully developed error handling.
 
 Dropdown options can be viewed at http://nrt-status.gina.alaska.edu/products to determine available parameters. Parameters may change over time with updates, such as the addition of new satellite retrievals.
